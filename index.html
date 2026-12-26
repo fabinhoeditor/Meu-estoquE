@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Estoque</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4f8;color:#222}
+header{background:#1456a0;color:white;padding:22px;text-align:center}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:15px}
+input{width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{border:0;border-radius:8px;padding:12px;background:#1456a0;color:white;font-size:15px;cursor:pointer}
+.item{padding:13px 0;border-bottom:1px solid #ddd}
+.item strong{font-size:17px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1}
+.del{background:#c0392b}
+.edit{background:#555}
+small{color:#666}
+</style>
+</head>
+<body>
+<header>
+<h2>📦 Meu Estoque</h2>
+<p>Controle simples de mercadorias</p>
+</header>
+<main>
+<div class="card">
+<h3 id="formTitle">Adicionar mercadoria</h3>
+<input id="nome" placeholder="Nome da mercadoria">
+<input id="quantidade" type="number" min="0" placeholder="Quantidade">
+<button onclick="salvar()">Salvar mercadoria</button>
+</div>
+
+<div class="card">
+<h3>Meu estoque</h3>
+<input id="busca" placeholder="🔎 Pesquisar mercadoria" oninput="mostrar()">
+<h2 id="total">0 produtos</h2>
+<div id="lista"></div>
+</div>
+</main>
+<script>
+let produtos=JSON.parse(localStorage.getItem("estoque"))||[];
+let editando=-1;
+
+function salvar(){
+let nome=document.getElementById("nome").value.trim();
+let qtd=document.getElementById("quantidade").value;
+if(!nome||qtd===""||Number(qtd)<0){
+alert("Preencha o nome e uma quantidade válida!");
+return;
+}
+let produto={nome:nome,quantidade:Number(qtd)};
+if(editando===-1) produtos.push(produto);
+else produtos[editando]=produto;
+
+localStorage.setItem("estoque",JSON.stringify(produtos));
+document.getElementById("nome").value="";
+document.getElementById("quantidade").value="";
+editando=-1;
+document.getElementById("formTitle").innerText="Adicionar mercadoria";
+mostrar();
+}
+
+function mostrar(){
+let lista=document.getElementById("lista");
+let busca=document.getElementById("busca").value.toLowerCase();
+lista.innerHTML="";
+let encontrados=produtos.map((p,i)=>({...p,id:i}))
+.filter(p=>p.nome.toLowerCase().includes(busca));
+document.getElementById("total").innerText=
+encontrados.length+" produtos";
+encontrados.forEach(p=>{
+lista.innerHTML+=`
+<div class="item">
+<strong>${escapar(p.nome)}</strong>
+<p>Quantidade: ${p.quantidade}</p>
+<div class="actions">
+<button class="edit" onclick="editar(${p.id})">Editar</button>
+<button class="del" onclick="excluir(${p.id})">Excluir</button>
+</div>
+</div>`;
+});
+}
+
+function editar(i){
+document.getElementById("nome").value=produtos[i].nome;
+document.getElementById("quantidade").value=produtos[i].quantidade;
+editando=i;
+document.getElementById("formTitle").innerText="Editar mercadoria";
+window.scrollTo(0,0);
+}
+
+function excluir(i){
+if(confirm("Deseja excluir esta mercadoria?")){
+produtos.splice(i,1);
+localStorage.setItem("estoque",JSON.stringify(produtos));
+mostrar();
+}
+}
+
+function escapar(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+mostrar();
+</script>
+</body>
+</html>
